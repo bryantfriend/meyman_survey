@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meiman Experience Survey</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: #fcfaf7;
+            color: #2d3436;
+            overflow-x: hidden;
+        }
+        h1, h2 {
+            font-family: 'Playfair Display', serif;
+        }
+        .step {
+            display: none;
+            transition: all 0.5s ease-in-out;
+        }
+        .step.active {
+            display: block;
+            animation: fadeIn 0.6s forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .kyrgyz-red { background-color: #e63946; }
+        .kyrgyz-red-text { color: #e63946; }
+        
+        /* Colors for the Horse */
+        .horse-body { fill: #8B4513; }
+        .horse-dark { fill: #4B2C20; }
+        .horse-stroke { stroke: #4B2C20; }
+        
+        /* Progress Horse Gallop Animation */
+        @keyframes gallop-body {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-5px) rotate(3deg); }
+        }
+        @keyframes gallop-tail {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(-25deg); }
+        }
+        #progress-horse-container {
+            transition: left 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .progress-horse-svg {
+            animation: gallop-body 0.4s infinite ease-in-out;
+        }
+        .progress-tail {
+            animation: gallop-tail 0.4s infinite ease-in-out;
+            transform-origin: 25px 55px;
+        }
+
+        /* Hero Horse Step 1 Animations */
+        @keyframes graze-neck {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(30deg); }
+        }
+        @keyframes swish-tail {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(20deg); }
+            75% { transform: rotate(-10deg); }
+        }
+        @keyframes look-around {
+            0%, 80%, 100% { transform: scaleX(1); }
+            90% { transform: scaleX(-1); }
+        }
+
+        .neck-pivot { transform-origin: 65px 55px; transition: transform 1.5s ease-in-out; }
+        .tail-pivot { transform-origin: 25px 55px; transition: transform 0.6s ease-in-out; }
+        
+        .animate-graze .neck-pivot { animation: graze-neck 4s infinite ease-in-out; }
+        .animate-tail .tail-pivot { animation: swish-tail 1s infinite ease-in-out; }
+        .animate-look { animation: look-around 8s infinite ease-in-out; transform-origin: 50% 50%; }
+
+        .option-card {
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .option-card.selected {
+            border-color: #e63946;
+            background-color: #fff1f2;
+            transform: translateY(-5px);
+        }
+        textarea:focus, input:focus {
+            border-color: #e63946 !important;
+            outline: none;
+        }
+        .rating-star {
+            cursor: pointer;
+            transition: transform 0.2s, color 0.2s;
+        }
+        .rating-star:hover { transform: scale(1.2); }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <!-- Background Decoration -->
+    <div class="fixed inset-0 -z-10 pointer-events-none opacity-10">
+        <svg class="absolute bottom-0 w-full" viewBox="0 0 1440 320" preserveAspectRatio="none">
+            <path fill="#2d3436" d="M0,192L48,176C96,160,192,128,288,138.7C384,149,480,203,576,224C672,245,768,235,864,208C960,181,1056,139,1152,144C1248,149,1344,203,1392,229.3L1440,256L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path>
+        </svg>
+    </div>
+
+    <!-- Main Container -->
+    <div class="max-w-2xl w-full bg-white rounded-[3rem] shadow-2xl p-8 md:p-14 relative overflow-hidden border-t-[14px] border-red-600">
+        
+        <!-- Progress Header with Galloping Horse -->
+        <div class="mb-20 relative pt-10">
+            <div class="flex justify-between items-center mb-5">
+                <span class="text-[10px] font-black text-gray-400 uppercase tracking-[0.5em]">Travel Progress</span>
+                <span id="progress-text" class="text-xs font-bold text-red-600">Step 1 of 6</span>
+            </div>
+            <div class="relative w-full h-2 bg-gray-100 rounded-full">
+                <div id="progress-bar-fill" class="absolute h-full bg-red-600 rounded-full transition-all duration-700" style="width: 0%;"></div>
+                
+                <!-- Detailed Progress Horse (Facing Right) -->
+                <div id="progress-horse-container" class="absolute -top-11 -ml-8" style="left: 0%;">
+                    <svg class="progress-horse-svg" width="64" height="64" viewBox="0 0 100 100">
+                        <!-- Tail -->
+                        <path class="progress-tail horse-stroke" d="M25 55 Q10 50 15 75" stroke-width="4" fill="none" stroke-linecap="round" />
+                        <!-- Legs -->
+                        <path class="horse-stroke" d="M35 70 L40 85 M45 70 L40 85 M60 70 L65 85 M72 68 L65 82" stroke-width="5" stroke-linecap="round" />
+                        <!-- Body -->
+                        <path class="horse-body" d="M25 55 Q45 45 65 55 L70 70 Q50 75 35 70 Z" />
+                        <!-- Neck -->
+                        <path class="horse-body" d="M62 55 Q70 45 78 35" stroke-width="8" stroke="SaddleBrown" fill="none" stroke-linecap="round" />
+                        <path class="horse-body" d="M65 55 L75 35 L88 42 L82 48 L72 40 Z" />
+                        <!-- Ear/Head details -->
+                        <path class="horse-dark" d="M75 35 L80 25 L85 35 Z" />
+                        <circle cx="80" cy="40" r="1.5" fill="#fff"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <form id="surveyForm">
+            
+            <!-- Step 1: First Visit -->
+            <div class="step active" id="step1">
+                <div class="text-center">
+                    <div class="relative mb-16 h-72 flex flex-col items-center justify-end">
+                        <!-- Detailed Pasture -->
+                        <svg class="absolute bottom-0 w-full h-28" viewBox="0 0 400 100" preserveAspectRatio="none">
+                            <defs>
+                                <linearGradient id="hillGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                    <stop offset="0%" style="stop-color:#bbf7d0;stop-opacity:1" />
+                                    <stop offset="100%" style="stop-color:#4ade80;stop-opacity:1" />
+                                </linearGradient>
+                            </defs>
+                            <path d="M0 60 Q100 20 200 60 Q300 100 400 60 L400 100 L0 100 Z" fill="url(#hillGrad)"/>
+                            <path d="M40 50 L42 40 M180 70 L183 55 M320 50 L322 38" stroke="#166534" stroke-width="1.5" opacity="0.3" stroke-linecap="round"/>
+                        </svg>
+                        
+                        <div class="relative z-10 flex items-end gap-12 mb-6">
+                            <!-- Premium Animated Horse (Facing Right) -->
+                            <div id="hero-horse-container" class="animate-look">
+                                <svg width="130" height="130" viewBox="0 0 100 100">
+                                    <!-- Tail -->
+                                    <g class="tail-pivot">
+                                        <path d="M25 55 Q5 45 10 80" fill="none" class="horse-stroke" stroke-width="5" stroke-linecap="round"/>
+                                    </g>
+                                    <!-- Back Legs -->
+                                    <path d="M35 65 L32 92 M25 65 L28 92" class="horse-stroke" stroke-width="6" stroke-linecap="round"/>
+                                    <!-- Body -->
+                                    <path d="M22 55 Q45 45 65 55 L68 70 Q45 75 25 70 Z" class="horse-body"/>
+                                    <!-- Front Legs -->
+                                    <path d="M54 70 L57 92 M65 70 L62 92" class="horse-stroke" stroke-width="6" stroke-linecap="round"/>
+                                    <!-- Neck and Head Pivot -->
+                                    <g class="neck-pivot">
+                                        <!-- Neck -->
+                                        <path d="M65 58 L75 35" class="horse-stroke" stroke-width="12" stroke-linecap="round" />
+                                        <!-- Head -->
+                                        <path d="M75 35 L88 42 L84 50 L72 42 Z" class="horse-body" />
+                                        <!-- Mane -->
+                                        <path d="M72 30 Q65 30 62 50" fill="none" class="horse-stroke" stroke-width="3" stroke-linecap="round" />
+                                        <!-- Eye -->
+                                        <circle cx="80" cy="40" r="1.5" fill="#fff"/>
+                                        <!-- Ear -->
+                                        <path d="M72 35 L72 25 L76 30" class="horse-body" />
+                                    </g>
+                                </svg>
+                            </div>
+
+                            <!-- Premium Yurt -->
+                            <svg width="200" height="150" viewBox="0 0 120 100" class="drop-shadow-xl">
+                                <path d="M5 90 C5 25 115 25 115 90" fill="#fff" stroke="#e2e8f0" stroke-width="1"/>
+                                <path d="M15 85 L25 40 M35 88 L40 32 M85 88 L80 32 M105 85 L95 40" stroke="#f1f5f9" stroke-width="1"/>
+                                <circle cx="60" cy="32" r="20" fill="#fff" stroke="#e63946" stroke-width="3"/>
+                                <path d="M60 12 V52 M40 32 H80 M46 18 L74 46 M46 46 L74 18" stroke="#e63946" stroke-width="2.5" stroke-linecap="round"/>
+                                <rect x="50" y="58" width="20" height="32" fill="#991b1b" rx="2"/>
+                                <rect x="53" y="61" width="14" height="29" fill="#e63946" rx="1"/>
+                                <path d="M0 90 H120" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <h2 class="text-4xl font-bold mb-10">Is it your first visit?</h2>
+                    <div class="grid grid-cols-2 gap-5 mb-12">
+                        <div class="option-card p-10 bg-white border-2 border-gray-100 rounded-[2rem] text-center" onclick="selectOption(this, 'firstVisit', 'yes')">
+                            <p class="font-black text-2xl text-gray-700">Yes</p>
+                        </div>
+                        <div class="option-card p-10 bg-white border-2 border-gray-100 rounded-[2rem] text-center" onclick="selectOption(this, 'firstVisit', 'no')">
+                            <p class="font-black text-2xl text-gray-700">No</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="nextStep(2)" class="w-full md:w-auto kyrgyz-red text-white px-16 py-5 rounded-full font-bold text-xl hover:shadow-2xl transition-all active:scale-95">Enter Journey</button>
+                </div>
+            </div>
+
+            <!-- Step 2: Purpose -->
+            <div class="step" id="step2">
+                <h2 class="text-3xl font-bold mb-8">Purpose of the trip?</h2>
+                <div class="grid grid-cols-2 gap-4 mb-8">
+                    <div class="option-card p-8 bg-white rounded-3xl text-center" onclick="handlePurpose('leisure', this)">
+                        <span class="text-4xl block mb-2">🏔️</span>
+                        <p class="font-bold">Leisure</p>
+                    </div>
+                    <div class="option-card p-8 bg-white rounded-3xl text-center" onclick="handlePurpose('business', this)">
+                        <span class="text-4xl block mb-2">💼</span>
+                        <p class="font-bold">Business</p>
+                    </div>
+                    <div class="option-card p-8 bg-white rounded-3xl text-center" onclick="handlePurpose('friends', this)">
+                        <span class="text-4xl block mb-2">🏠</span>
+                        <p class="font-bold">Friends/Family</p>
+                    </div>
+                    <div class="option-card p-8 bg-white rounded-3xl text-center" onclick="handlePurpose('other', this)">
+                        <span class="text-4xl block mb-2">✨</span>
+                        <p class="font-bold">Other</p>
+                    </div>
+                </div>
+
+                <div id="discoverySection" class="hidden animate-fadeIn space-y-4 bg-emerald-50 p-6 rounded-3xl mb-6">
+                    <label class="block font-black text-xs uppercase text-emerald-800 tracking-widest">How did you discover Kyrgyzstan?</label>
+                    <input type="text" class="w-full p-4 bg-white border-2 border-emerald-100 rounded-xl focus:border-emerald-400" placeholder="e.g. Social Media, Travel Vlog...">
+                </div>
+
+                <div id="otherPurposeSection" class="hidden animate-fadeIn space-y-4 bg-gray-50 p-6 rounded-3xl mb-6">
+                    <label class="block font-black text-xs uppercase text-gray-800 tracking-widest">Please specify:</label>
+                    <input type="text" class="w-full p-4 bg-white border-2 border-gray-200 rounded-xl" placeholder="Tell us more...">
+                </div>
+
+                <div class="mt-10 flex justify-between">
+                    <button type="button" onclick="nextStep(1)" class="text-gray-400 font-bold hover:text-black">← Back</button>
+                    <button type="button" onclick="nextStep(3)" class="kyrgyz-red text-white px-12 py-3 rounded-full font-bold shadow-lg">Next</button>
+                </div>
+            </div>
+
+            <!-- Step 3: Detailed Mountains -->
+            <div class="step" id="step3">
+                <h2 class="text-3xl font-bold mb-12 text-center">Rate your overall experience</h2>
+                
+                <div class="flex justify-center mb-14">
+                    <svg width="360" height="150" viewBox="0 0 320 120" class="drop-shadow-2xl">
+                        <path d="M0 120 L40 70 L80 110 L120 40 L180 100 L240 50 L320 120 Z" fill="#94a3b8" opacity="0.4"/>
+                        <path d="M0 120 L70 30 L130 90 L180 10 L250 80 L320 120 Z" fill="#475569"/>
+                        <path d="M70 30 L130 90 L100 120 L70 120 Z" fill="#1e293b" opacity="0.2"/>
+                        <path d="M180 10 L250 80 L210 120 L180 120 Z" fill="#1e293b" opacity="0.2"/>
+                        <path d="M70 30 L55 55 Q70 45 85 55 Z" fill="#f8fafc"/>
+                        <path d="M180 10 L160 40 Q180 30 200 40 Z" fill="#f8fafc"/>
+                        <path d="M250 80 L240 92 Q250 85 260 92 Z" fill="#f8fafc"/>
+                    </svg>
+                </div>
+
+                <div class="text-center mb-10">
+                    <div class="flex justify-center gap-4 mb-6">
+                        <span class="rating-star text-6xl text-gray-100" onclick="setRating(1)">★</span>
+                        <span class="rating-star text-6xl text-gray-100" onclick="setRating(2)">★</span>
+                        <span class="rating-star text-6xl text-gray-100" onclick="setRating(3)">★</span>
+                        <span class="rating-star text-6xl text-gray-100" onclick="setRating(4)">★</span>
+                        <span class="rating-star text-6xl text-gray-100" onclick="setRating(5)">★</span>
+                    </div>
+                    <p id="rating-label" class="text-xl font-bold text-gray-300">Choose your rating</p>
+                </div>
+
+                <div class="mt-12 flex justify-between">
+                    <button type="button" onclick="nextStep(2)" class="text-gray-400 font-bold hover:text-black">Back</button>
+                    <button type="button" onclick="nextStep(4)" class="kyrgyz-red text-white px-12 py-3 rounded-full font-bold shadow-lg">Continue</button>
+                </div>
+            </div>
+
+            <!-- Steps 4-6 Same as Previous Version -->
+            <div class="step" id="step4">
+                <h2 class="text-2xl font-bold mb-8">What needs to be improved and how?</h2>
+                <textarea class="w-full p-8 bg-gray-50 border-2 border-gray-100 rounded-[2.5rem] focus:bg-white transition h-48 resize-none shadow-inner" placeholder="Roads, internet connectivity, local hosting, Meiman app features..."></textarea>
+                <div class="mt-12 flex justify-between">
+                    <button type="button" onclick="nextStep(3)" class="text-gray-400 font-bold hover:text-black">Back</button>
+                    <button type="button" onclick="nextStep(5)" class="kyrgyz-red text-white px-12 py-3 rounded-full font-bold shadow-lg">Next</button>
+                </div>
+            </div>
+
+            <div class="step" id="step5">
+                <h2 class="text-2xl font-bold mb-10 text-center leading-relaxed">Will you recommend Kyrgyzstan to your friends and family?</h2>
+                <div class="flex flex-col gap-5 mb-10">
+                    <button type="button" onclick="selectMini(this)" class="w-full py-6 border-2 border-gray-100 rounded-3xl font-bold text-xl text-gray-500 hover:border-red-400 transition-all">Absolutely Yes</button>
+                    <button type="button" onclick="selectMini(this)" class="w-full py-6 border-2 border-gray-100 rounded-3xl font-bold text-xl text-gray-500 hover:border-red-400 transition-all">Maybe</button>
+                    <button type="button" onclick="selectMini(this)" class="w-full py-6 border-2 border-gray-100 rounded-3xl font-bold text-xl text-gray-500 hover:border-red-400 transition-all">No</button>
+                </div>
+                <div class="mt-12 flex justify-between">
+                    <button type="button" onclick="nextStep(4)" class="text-gray-400 font-bold hover:text-black">Back</button>
+                    <button type="button" onclick="nextStep(6)" class="kyrgyz-red text-white px-12 py-3 rounded-full font-bold shadow-lg">Final Step</button>
+                </div>
+            </div>
+
+            <div class="step" id="step6">
+                <h2 class="text-3xl font-bold mb-10 text-center">Will you come again?</h2>
+                <div class="grid grid-cols-1 gap-5 mb-12">
+                    <div class="option-card p-10 bg-white border-2 border-gray-50 rounded-[2rem] text-center" onclick="selectOption(this, 'return', 'definitely')">
+                        <p class="font-bold text-2xl text-gray-700">Definitely!</p>
+                    </div>
+                    <div class="option-card p-10 bg-white border-2 border-gray-50 rounded-[2rem] text-center" onclick="selectOption(this, 'return', 'hope_so')">
+                        <p class="font-bold text-2xl text-gray-700">I hope so</p>
+                    </div>
+                </div>
+                <button type="submit" id="submitBtn" class="w-full bg-black text-white py-6 rounded-full font-black text-2xl hover:bg-red-700 transition-all shadow-2xl active:scale-95">Complete Journey</button>
+            </div>
+
+        </form>
+
+        <!-- Success Message -->
+        <div id="successMessage" class="hidden text-center py-12">
+            <div class="mb-12 flex justify-center">
+                <svg width="160" height="160" viewBox="0 0 100 100">
+                    <circle cx="50" cy="50" r="48" fill="#fef3c7" class="animate-pulse"/>
+                    <g transform="translate(50,50)">
+                        <circle r="30" fill="none" stroke="#e63946" stroke-width="4"/>
+                        <path d="M-30 0 L30 0 M0 -30 L0 30 M-21 -21 L21 21 M-21 21 L21 -21" stroke="#e63946" stroke-width="4" stroke-linecap="round"/>
+                        <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="30s" repeatCount="indefinite" />
+                    </g>
+                </svg>
+            </div>
+            <h2 class="text-6xl font-bold kyrgyz-red-text mb-6">Rakhmat!</h2>
+            <p class="text-2xl text-gray-600 mb-12 px-6">Thank you for sharing your heart. We build a better future together.</p>
+            <div class="bg-amber-50 border-2 border-amber-200 p-10 rounded-[3rem] mb-12 shadow-md">
+                <p class="text-amber-900 font-bold text-xl">Show this screen at the Meiman booth at Manas Airport for your traveler gift!</p>
+            </div>
+            <button onclick="location.reload()" class="text-red-600 font-black text-lg hover:underline">New Submission</button>
+        </div>
+    </div>
+
+    <script>
+        let currentStep = 1;
+        const totalSteps = 6;
+
+        function manageHeroHorse() {
+            const container = document.getElementById('hero-horse-container');
+            const states = ['animate-graze', 'animate-tail', 'animate-look'];
+            function cycle() {
+                container.classList.remove(...states);
+                const roll = Math.random();
+                if (roll < 0.4) container.classList.add('animate-graze');
+                else if (roll < 0.7) container.classList.add('animate-tail');
+                else container.classList.add('animate-look');
+                setTimeout(cycle, 4000 + Math.random() * 3000);
+            }
+            cycle();
+        }
+
+        function nextStep(step) {
+            document.querySelectorAll('.step').forEach(el => el.classList.remove('active'));
+            const nextEl = document.getElementById(`step${step}`);
+            if (nextEl) nextEl.classList.add('active');
+            currentStep = step;
+            updateProgress();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function updateProgress() {
+            const percentage = ((currentStep - 1) / (totalSteps - 1)) * 100;
+            document.getElementById('progress-bar-fill').style.width = `${percentage}%`;
+            document.getElementById('progress-horse-container').style.left = `${percentage}%`;
+            document.getElementById('progress-text').innerText = `Step ${currentStep} of ${totalSteps}`;
+        }
+
+        function selectOption(element, category, value) {
+            const container = element.parentElement;
+            container.querySelectorAll('.option-card').forEach(card => card.classList.remove('selected'));
+            element.classList.add('selected');
+        }
+
+        function handlePurpose(value, element) {
+            selectOption(element, 'purpose', value);
+            document.getElementById('discoverySection').classList.toggle('hidden', value !== 'leisure');
+            document.getElementById('otherPurposeSection').classList.toggle('hidden', value !== 'other');
+        }
+
+        function selectMini(element) {
+            const siblings = element.parentElement.querySelectorAll('button');
+            siblings.forEach(s => {
+                s.classList.remove('bg-red-600', 'text-white', 'border-red-600');
+                s.classList.add('text-gray-500', 'border-gray-100');
+            });
+            element.classList.add('bg-red-600', 'text-white', 'border-red-600');
+        }
+
+        function setRating(rating) {
+            const stars = document.querySelectorAll('.rating-star');
+            const labels = ['Disappointing', 'Passable', 'Great Time', 'Wonderful!', 'Unforgettable!'];
+            stars.forEach((star, index) => star.style.color = index < rating ? '#d4af37' : '#f3f4f6');
+            const label = document.getElementById('rating-label');
+            label.innerText = labels[rating - 1];
+            label.classList.replace('text-gray-300', 'text-red-600');
+        }
+
+        document.getElementById('surveyForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('submitBtn');
+            btn.innerHTML = 'Sending Journal...';
+            btn.disabled = true;
+            setTimeout(() => {
+                document.getElementById('surveyForm').classList.add('hidden');
+                document.getElementById('successMessage').classList.remove('hidden');
+                document.getElementById('progress-bar-fill').style.width = '100%';
+                document.getElementById('progress-horse-container').style.left = '100%';
+            }, 1800);
+        });
+
+        window.onload = () => {
+            manageHeroHorse();
+            updateProgress();
+        };
+    </script>
+</body>
+</html>
